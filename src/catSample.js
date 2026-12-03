@@ -47,5 +47,7 @@ export function createCatSample(){
  }
  // Three soft toe pads per paw, parented to the paw bones so they follow the gait.
  paws.forEach((paw,index)=>{for(let toe=-1;toe<=1;toe++)detail(paw,'toe_'+index+'_'+toe,[toe*.027,-.005,-.045],[.022,.018,.032],'#a97852');});
+ // Lower the rig slightly so the generated paw surface meets the studio floor.
+ root.position.y=-.20;
  return {root,bones,mesh:body,metadata:{name:'Reference Cat',rig:'ASTRA Quadruped v1',boneCount:bones.length,meshType:'continuous skinned metaball surface'}};
 }
