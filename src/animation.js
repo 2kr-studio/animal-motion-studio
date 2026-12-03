@@ -109,41 +109,58 @@ export class AnimalMotion {
     // Subtle breathing and a flexible spine transfer motion through the torso.
     this.semantic.body.forEach((bone, i) => {
       let pitch = Math.sin(t * 1.7 + i * .3) * .012;
-      if (locomotion) pitch += Math.sin(t * frequency * 2) * (running ? .035 : .018);
+      if (walking) pitch += Math.sin(t * frequency * 2 + Math.PI * .25) * .026;
+      if (running) pitch += Math.sin(t * frequency * 2 + Math.PI * .25) * .052;
       if (mode === 'jump') pitch = -.12;
       if (mode === 'sit') pitch = .08;
       if (mode === 'stretch') pitch = -.16 * Math.sin(Math.PI * clamp01(t / 1.3));
       rotate(bone, X, pitch);
-      // The pelvis shifts subtly over the supporting hind leg instead of
-      // remaining rigidly centered throughout the gait.
+      // The pelvis rolls toward the loaded hind limb and pitches with the
+      // stride. This makes the rear mass participate in the gait instead of
+      // leaving the hips as a static pivot.
       let weightShift = 0;
-      if (walking) weightShift = Math.sin(t * frequency) * .026;
-      if (running) weightShift = Math.sin(t * frequency) * .045;
+      let pelvicYaw = 0;
+      if (walking) {
+        weightShift = Math.sin(t * frequency) * .032;
+        pelvicYaw = Math.sin(t * frequency + Math.PI * .5) * .018;
+      }
+      if (running) {
+        weightShift = Math.sin(t * frequency) * .052;
+        pelvicYaw = Math.sin(t * frequency + Math.PI * .5) * .032;
+      }
       if (mode === 'sit') weightShift = .018;
       rotate(bone, Z, weightShift);
+      rotate(bone, Y, pelvicYaw);
     });
 
     this.semantic.spine.forEach((bone, i) => {
+      const segment = (i + 1) / Math.max(1, this.semantic.spine.length);
       let pitch = Math.sin(t * 1.5 + i * .7) * .012;
       let lateral = 0;
+      let axialTwist = 0;
       if (walking) {
-        pitch += Math.sin(t * frequency * 2 + i * .8) * .025;
+        // Flexion travels from the lumbar section toward the chest; the
+        // rib cage responds slightly later to create a supple spinal wave.
+        pitch += Math.sin(t * frequency * 2 + i * .8) * (.018 + segment * .014);
         lateral = Math.sin(t * frequency + i * .65) * .018;
+        axialTwist = Math.sin(t * frequency + i * .7) * .012;
       }
       if (running) {
-        pitch += Math.sin(t * frequency * 2 + i * .8) * .075;
+        pitch += Math.sin(t * frequency * 2 + i * .8) * (.052 + segment * .032);
         lateral = Math.sin(t * frequency + i * .65) * .035;
+        axialTwist = Math.sin(t * frequency + i * .7) * .024;
       }
       if (mode === 'jump') pitch = -.18;
       if (mode === 'sit') pitch = -.08;
       if (mode === 'stretch') pitch = -.22 * Math.sin(Math.PI * clamp01(t / 1.35));
       if (mode === 'roll') pitch = Math.sin(t * 2.4) * .10;
-      // Counter-rotation through the rib cage keeps the trunk balanced as
-      // the pelvis transfers weight between the left and right hind legs.
-      if (walking) lateral -= Math.sin(t * frequency) * .012;
-      if (running) lateral -= Math.sin(t * frequency) * .022;
+      // The chest counter-rotates against pelvic roll, preserving balance
+      // while allowing a small delayed twist through the thorax.
+      if (walking) lateral -= Math.sin(t * frequency + Math.PI * .5) * .014 * segment;
+      if (running) lateral -= Math.sin(t * frequency + Math.PI * .5) * .026 * segment;
       rotate(bone, X, pitch);
       rotate(bone, Z, lateral);
+      rotate(bone, Y, axialTwist);
     });
 
     this.semantic.shoulders.forEach((bone, i) => {
