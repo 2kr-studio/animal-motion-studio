@@ -38,8 +38,36 @@ export function createCatSample(){
  mc.update();mc.geometry.computeVertexNormals();
  mc.updateMatrix();const geo=mc.geometry.clone();geo.applyMatrix4(mc.matrix);mc.parent?.remove(mc);
  const p=geo.attributes.position,indices=[],weights=[];
- const bp=bones.map((b,i)=>({i,p:b.getWorldPosition(new THREE.Vector3())}));
- for(let v=0;v<p.count;v++){const q=new THREE.Vector3().fromBufferAttribute(p,v);const near=bp.map(b=>({i:b.i,d:Math.max(.025,b.p.distanceTo(q))})).sort((a,b)=>a.d-b.d).slice(0,4);const w=near.map(n=>1/(n.d*n.d)),sum=w.reduce((a,b)=>a+b,0);for(let k=0;k<4;k++){indices.push(near[k].i);weights.push(w[k]/sum);}}
+ // Measure each vertex against the full bone segment, not just the joint
+ // origin. This keeps influence continuous along long limb and torso bones.
+ const bp=bones.map((b,i)=>{
+  const end=b.getWorldPosition(new THREE.Vector3());
+  const start=b.parent?.isBone
+   ? b.parent.getWorldPosition(new THREE.Vector3())
+   : end.clone();
+  return {i,start,end,delta:end.clone().sub(start)};
+ });
+ const segmentDistanceSq=(point,segment)=>{
+  const lengthSq=segment.delta.lengthSq();
+  const u=lengthSq>1e-8
+   ? THREE.MathUtils.clamp(point.clone().sub(segment.start).dot(segment.delta)/lengthSq,0,1)
+   : 0;
+  const closest=segment.start.clone().addScaledVector(segment.delta,u);
+  return point.distanceToSquared(closest);
+ };
+ for(let v=0;v<p.count;v++){
+  const q=new THREE.Vector3().fromBufferAttribute(p,v);
+  const near=bp.map(b=>({i:b.i,d2:Math.max(.0004,segmentDistanceSq(q,b))}))
+   .sort((a,b)=>a.d2-b.d2).slice(0,4);
+  // A softened inverse-distance falloff avoids abrupt transitions between
+  // neighboring joints while retaining the four-influence GPU skin limit.
+  const w=near.map(n=>1/Math.pow(n.d2,.72));
+  const sum=w.reduce((a,b)=>a+b,0);
+  for(let k=0;k<4;k++){
+   indices.push(near[k].i);
+   weights.push(w[k]/sum);
+  }
+ }
  geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(indices,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
  const body=new THREE.SkinnedMesh(geo,material);body.name='Cat_Continuous_Skinned_Surface';body.castShadow=true;body.receiveShadow=true;root.add(body);root.updateMatrixWorld(true);body.bind(new THREE.Skeleton(bones));
  // Face details are separate rigid pieces for crisp eyes, nose and ears.
