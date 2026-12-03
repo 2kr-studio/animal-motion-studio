@@ -1,7 +1,7 @@
 # ASTRA Quadruped — animation rig
 
 ## Reference model
-The built-in cat sample is the reference character used by the studio. It uses a continuous skinned metaball body and a 27-bone quadruped rig: pelvis, spine, chest, neck, head, four tail segments, and four articulated joints per leg: upper limb, lower limb, wrist or hock, and paw.
+The built-in cat sample is the reference character used by the studio. It uses a continuous skinned metaball body and a 27-bone quadruped rig: pelvis, spine, chest, neck, head, four tail segments, two front shoulder joints, and four articulated joints per leg: upper limb, lower limb, wrist or hock, and paw.
 
 ## Procedural animation
 The animation controller includes idle, walk, run, jump, roll, rest, sit, stretch, and grooming modes. Locomotion uses alternating feline gait phases, torso flexion, head stabilization, body bounce, and tail balance.
