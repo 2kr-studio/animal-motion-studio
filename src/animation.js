@@ -113,6 +113,13 @@ export class AnimalMotion {
       if (mode === 'sit') pitch = .08;
       if (mode === 'stretch') pitch = -.16 * Math.sin(Math.PI * clamp01(t / 1.3));
       rotate(bone, X, pitch);
+      // The pelvis shifts subtly over the supporting hind leg instead of
+      // remaining rigidly centered throughout the gait.
+      let weightShift = 0;
+      if (walking) weightShift = Math.sin(t * frequency) * .026;
+      if (running) weightShift = Math.sin(t * frequency) * .045;
+      if (mode === 'sit') weightShift = .018;
+      rotate(bone, Z, weightShift);
     });
 
     this.semantic.spine.forEach((bone, i) => {
@@ -130,6 +137,10 @@ export class AnimalMotion {
       if (mode === 'sit') pitch = -.08;
       if (mode === 'stretch') pitch = -.22 * Math.sin(Math.PI * clamp01(t / 1.35));
       if (mode === 'roll') pitch = Math.sin(t * 2.4) * .10;
+      // Counter-rotation through the rib cage keeps the trunk balanced as
+      // the pelvis transfers weight between the left and right hind legs.
+      if (walking) lateral -= Math.sin(t * frequency) * .012;
+      if (running) lateral -= Math.sin(t * frequency) * .022;
       rotate(bone, X, pitch);
       rotate(bone, Z, lateral);
     });
