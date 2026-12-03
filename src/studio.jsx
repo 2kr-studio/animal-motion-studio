@@ -28,11 +28,14 @@ export default function Studio(){
   const down=e=>{if(['w','a','s','d',' ','Shift'].includes(e.key)||e.key.startsWith('Arrow'))e.preventDefault();state.current.keys[e.key.toLowerCase()]=true;};
   const up=e=>state.current.keys[e.key.toLowerCase()]=false;
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);
-  const loop=()=>{state.current.raf=requestAnimationFrame(loop);const s=state.current,dt=Math.min(s.clock.getDelta(),.04)*speedRef.current;if(s.motion)s.motion.update(dt);
+  const loop=()=>{state.current.raf=requestAnimationFrame(loop);const s=state.current,dt=Math.min(s.clock.getDelta(),.04)*speedRef.current;
    const k=s.keys;let dx=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0),dz=(k.s||k.arrowdown?1:0)-(k.w||k.arrowup?1:0),moving=dx||dz;
+   // Apply the actor transform before animation evaluates world-space paw
+   // contacts; this avoids a one-frame lag in planted-foot compensation.
    if(moving){const len=Math.hypot(dx,dz);dx/=len;dz/=len;const factor=k.shift?2.7:1;actor.position.x+=dx*s.walkSpeed*dt*factor;actor.position.z+=dz*s.walkSpeed*dt*factor;actor.rotation.y=Math.atan2(dx,dz);}
    if(s.motion&&moving&&s.motion.mode==='idle')s.motion.setMode(k.shift?'run':'walk');
    if(s.motion&&!moving&&(s.motion.mode==='walk'||s.motion.mode==='run'))s.motion.setMode('idle');
+   if(s.motion)s.motion.update(dt);
    controls.update();renderer.render(scene,camera);
   };loop();
   return()=>{cancelAnimationFrame(state.current.raf);window.removeEventListener('resize',resize);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);controls.dispose();renderer.dispose();if(el.contains(renderer.domElement))el.removeChild(renderer.domElement);};
