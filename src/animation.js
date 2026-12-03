@@ -181,8 +181,8 @@ export class AnimalMotion {
         bone.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(X, angle * blend));
       };
       setLocalX(leg.upper, shoulder);
-      setLocalX(leg.lower, -knee);
-      setLocalX(leg.paw, pawPitch - shoulder + knee);
+      setLocalX(leg.lower, knee);
+      setLocalX(leg.paw, pawPitch - shoulder - knee);
     };
 
     for (const leg of this.semantic.legs) {
