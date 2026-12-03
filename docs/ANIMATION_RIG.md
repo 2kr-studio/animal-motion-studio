@@ -12,9 +12,9 @@ Walk and run poses use a two-segment planar IK approximation for each leg. The s
 ## Current limitations
 - Paw locking is a first-pass contact approximation. It is not yet a full 3D ground-plane solver, and contact can still drift during sharp turns or large body rotations.
 - IK is solved in the leg's local Y/Z plane; lateral foot placement is not solved independently.
-- Hindquarter/pelvis weight transfer and detailed muscle deformation remain future refinements.
+- Muscle masses are still represented by broad blended volumes; fine muscle deformation and separate hock articulation remain future refinements.
 
 ## Next animation tasks
-1. Improve hindquarter and pelvis weight transfer.
-2. Add more anatomical deformation around shoulders, elbows, hocks, and paws.
+1. Add more anatomical deformation around elbows, hocks, wrists, and paws.
+2. Improve contact stability during sharp turns and changes of direction.
 3. Refine gait transitions and validate all poses in the studio.
