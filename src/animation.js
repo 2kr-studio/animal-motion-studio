@@ -22,6 +22,7 @@ export class AnimalMotion {
     this.semantic = this.classify();
     this.poseBlend = 1;
     this.lastMode = 'idle';
+    this.semantic.legs.forEach(leg => { leg.wasStance = false; leg.lockedWorld = null; });
   }
 
   classify() {
@@ -51,6 +52,7 @@ export class AnimalMotion {
       this.lastMode = this.mode;
       this.mode = mode;
       this.poseBlend = 0;
+      this.semantic.legs.forEach(leg => { leg.wasStance = false; leg.lockedWorld = null; });
     }
     this.playingEmbedded = false;
     this.mixer.stopAllAction();
@@ -185,6 +187,10 @@ export class AnimalMotion {
       setLocalX(leg.paw, pawPitch - shoulder - knee);
     };
 
+    // Refresh world transforms after the torso pose so planted paw positions
+    // can be converted from world space into each leg's parent space.
+    this.root.updateWorldMatrix(true, true);
+
     for (const leg of this.semantic.legs) {
       let phase = t * frequency;
       if (walking) {
@@ -211,17 +217,37 @@ export class AnimalMotion {
         const stance = .62;
         let footTravel;
         let lift = 0;
-        if (normalized < stance) {
+        const inStance = normalized < stance;
+        if (inStance) {
           const u = normalized / stance;
           footTravel = .5 - u;
+          // Capture the paw's world position once when it lands. Keeping this
+          // point fixed while the body advances prevents the planted foot
+          // from sliding backward with the procedural stride.
+          if (!leg.wasStance && leg.paw) {
+            leg.lockedWorld = leg.paw.getWorldPosition(new THREE.Vector3());
+          }
+          leg.wasStance = true;
         } else {
           const u = (normalized - stance) / (1 - stance);
           footTravel = -.5 + u;
           lift = Math.sin(Math.PI * u) * liftHeight;
+          leg.wasStance = false;
+          leg.lockedWorld = null;
         }
         targetZ += footTravel * stride * 2;
         targetY += lift;
         pawPitch = lift > .005 ? -.10 : 0;
+
+        if (inStance && leg.lockedWorld && leg.upper?.parent) {
+          // The actor may translate/turn while the paw stays in world space.
+          // Convert the lock into the upper bone parent's local coordinates,
+          // then express it relative to the upper joint for the 2-bone solver.
+          const localLock = leg.upper.parent.worldToLocal(leg.lockedWorld.clone());
+          targetY = localLock.y - leg.upper.position.y;
+          targetZ = localLock.z - leg.upper.position.z;
+          pawPitch = 0;
+        }
       } else if (mode === 'jump') {
         targetY = leg.kind === 'front' ? -.30 : -.34;
         targetZ = leg.kind === 'front' ? -.10 : .08;
