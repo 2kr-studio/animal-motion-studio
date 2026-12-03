@@ -33,10 +33,10 @@ export function createCatSample(){
   ellipsoid(head,'whisker_pad_'+side,[side*.055,-.06,-.255],[.052,.038,.035],white,18);
  }
  const tail1=bone(hips,'tail_01',[0,.035,.34]),tail2=bone(tail1,'tail_02',[0,.015,.17]),tail3=bone(tail2,'tail_03',[0,.012,.16]),tail4=bone(tail3,'tail_04',[0,.01,.14]);
- taperedSegment(tail1,'tail_base',.19,.052,.067,fur);
- const t2=taperedSegment(tail2,'tail_mid_1',.18,.044,.052,fur);t2.rotation.x=Math.PI;
- const t3=taperedSegment(tail3,'tail_mid_2',.16,.035,.044,fur);t3.rotation.x=Math.PI;
- const t4=taperedSegment(tail4,'tail_tip',.14,.012,.035,dark);t4.rotation.x=Math.PI;
+ const t1=taperedSegment(tail1,'tail_base',.19,.052,.067,fur);t1.rotation.x=-Math.PI/2;
+ const t2=taperedSegment(tail2,'tail_mid_1',.18,.044,.052,fur);t2.rotation.x=-Math.PI/2;
+ const t3=taperedSegment(tail3,'tail_mid_2',.16,.035,.044,fur);t3.rotation.x=-Math.PI/2;
+ const t4=taperedSegment(tail4,'tail_tip',.14,.012,.035,dark);t4.rotation.x=-Math.PI/2;
  const legs=[];
  for(const [tag,x,z,front] of [['front_L',-.145,-.34,true],['front_R',.145,-.34,true],['hind_L',-.15,.48,false],['hind_R',.15,.48,false]]){
   const shoulder=front?chest:hips;
