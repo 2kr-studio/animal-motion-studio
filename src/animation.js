@@ -38,10 +38,11 @@ export class AnimalMotion {
     for (const side of ['front_L', 'front_R', 'hind_L', 'hind_R']) {
       const find = suffix => this.bones.find(b => b.name === side + suffix);
       const upper = find('_upper'), lower = find('_lower'), paw = find('_paw');
+      const distal = find(side.startsWith('front') ? '_wrist' : '_hock');
       if (upper || lower || paw) {
         result.legs.push({
           side, kind: side.startsWith('front') ? 'front' : 'hind',
-          upper, lower, paw, right: side.endsWith('_R'), index: result.legs.length
+          upper, lower, distal, paw, right: side.endsWith('_R'), index: result.legs.length
         });
       }
     }
@@ -185,7 +186,11 @@ export class AnimalMotion {
     const solveTwoBone = (leg, targetY, targetZ, pawPitch = 0) => {
       if (!leg.upper || !leg.lower) return;
       const upperLength = leg.lower.position.length() || .235;
-      const lowerLength = leg.paw ? leg.paw.position.length() || .205 : .205;
+      // The distal chain is split into a wrist/hock and paw bone. Sum their
+      // rest lengths so the two-link IK still targets the paw endpoint.
+      const lowerLength = leg.distal && leg.paw
+        ? leg.distal.position.length() + leg.paw.position.length()
+        : (leg.paw ? leg.paw.position.length() : .205) || .205;
       let y = targetY, z = targetZ;
       let distance = Math.hypot(y, z);
       const minReach = Math.abs(upperLength - lowerLength) + .002;
@@ -211,9 +216,13 @@ export class AnimalMotion {
         bone.quaternion.copy(this.base.get(bone));
         bone.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(X, angle * blend));
       };
+      const distalFlex = pawPitch < -.02
+        ? (leg.kind === 'front' ? .055 : -.085)
+        : 0;
       setLocalX(leg.upper, shoulder);
       setLocalX(leg.lower, knee);
-      setLocalX(leg.paw, pawPitch - shoulder - knee);
+      setLocalX(leg.distal, distalFlex);
+      setLocalX(leg.paw, pawPitch - shoulder - knee - distalFlex);
     };
 
     // Refresh world transforms after the torso pose so planted paw positions
