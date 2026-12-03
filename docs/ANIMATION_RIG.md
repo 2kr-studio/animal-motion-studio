@@ -15,6 +15,9 @@ Walk and run poses use a two-segment planar IK approximation for each leg. The s
 ## Skin deformation weights
 The reference surface assigns its four GPU skin influences using distance to complete bone segments (parent-to-child), rather than distance to joint origins alone. A softened inverse-distance falloff improves continuity along long torso and limb segments while preserving the four-influence skinning limit.
 
+## Pelvis and spinal deformation
+The procedural gait now adds a small pelvis pitch and axial yaw alongside lateral weight transfer. Spine segments receive a phase-shifted flexion wave, with a delayed chest counter-rotation and subtle axial twist. The amplitudes are deliberately restrained so the silhouette remains stable while walking and running.
+
 ## Current limitations
 - Paw locking is a first-pass contact approximation. It is not yet a full 3D ground-plane solver, and contact can still drift during sharp turns or large body rotations.
 - IK is solved in the leg's local Y/Z plane; lateral foot placement is not solved independently.
