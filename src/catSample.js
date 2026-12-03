@@ -23,7 +23,7 @@ export function createCatSample(){
  const geo=mc.geometry.clone();mc.parent?.remove(mc);
  const p=geo.attributes.position,indices=[],weights=[];
  const bp=bones.map((b,i)=>({i,p:b.getWorldPosition(new THREE.Vector3())}));
- for(let v=0;v<p.count;v++){const q=new THREE.Vector3().fromBufferAttribute(p,v);q.multiply(mc.scale).add(mc.position);const near=bp.map(b=>({i:b.i,d:Math.max(.025,b.p.distanceTo(q))})).sort((a,b)=>a.d-b.d).slice(0,4);const w=near.map(n=>1/(n.d*n.d)),sum=w.reduce((a,b)=>a+b,0);for(let k=0;k<4;k++){indices.push(near[k].i);weights.push(w[k]/sum);}}
+ for(let v=0;v<p.count;v++){const q=new THREE.Vector3().fromBufferAttribute(p,v);const near=bp.map(b=>({i:b.i,d:Math.max(.025,b.p.distanceTo(q))})).sort((a,b)=>a.d-b.d).slice(0,4);const w=near.map(n=>1/(n.d*n.d)),sum=w.reduce((a,b)=>a+b,0);for(let k=0;k<4;k++){indices.push(near[k].i);weights.push(w[k]/sum);}}
  geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(indices,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
  const body=new THREE.SkinnedMesh(geo,material);body.name='Cat_Continuous_Skinned_Surface';body.castShadow=true;body.receiveShadow=true;root.add(body);root.updateMatrixWorld(true);body.bind(new THREE.Skeleton(bones));
  // Face details are separate rigid pieces for crisp eyes, nose and ears.
