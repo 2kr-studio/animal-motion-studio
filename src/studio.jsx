@@ -13,7 +13,7 @@ export default function Studio(){
   const el=mount.current,scene=new THREE.Scene();scene.background=new THREE.Color('#101722');
   const camera=new THREE.PerspectiveCamera(42,el.clientWidth/el.clientHeight,.01,1000);camera.position.set(2.5,1.75,3.6);
   const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(el.clientWidth,el.clientHeight);renderer.shadowMap.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;el.appendChild(renderer.domElement);
-  const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,.72,0);controls.enableDamping=true;
+  const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,.58,0);controls.enableDamping=true;
   scene.add(new THREE.HemisphereLight(0xffffff,0x293446,2.1));
   const key=new THREE.DirectionalLight(0xffe5c7,3.2);key.position.set(4,8,5);key.castShadow=true;scene.add(key);
   const fill=new THREE.DirectionalLight(0x9dbbff,1.1);fill.position.set(-4,3,-4);scene.add(fill);
@@ -22,7 +22,7 @@ export default function Studio(){
   const actor=new THREE.Group();scene.add(actor);
   const sample=createCatSample();actor.add(sample.root);const motion=new AnimalMotion(sample.root,sample.bones);
   const helper=new THREE.SkeletonHelper(sample.root);scene.add(helper);
-  state.current={scene,camera,renderer,controls,actor,model:sample.root,rig:{bones:sample.bones},helper,motion,keys:{},clock:new THREE.Clock(),walkSpeed:1.6};
+  state.current={scene,camera,renderer,controls,actor,model:sample.root,rig:{bones:sample.bones},helper,motion,keys:{},clock:new THREE.Clock(),walkSpeed:.34};
   setRigged(true);
   const resize=()=>{camera.aspect=el.clientWidth/el.clientHeight;camera.updateProjectionMatrix();renderer.setSize(el.clientWidth,el.clientHeight);};window.addEventListener('resize',resize);
   const down=e=>{if(['w','a','s','d',' ','Shift'].includes(e.key)||e.key.startsWith('Arrow'))e.preventDefault();state.current.keys[e.key.toLowerCase()]=true;};
@@ -30,7 +30,7 @@ export default function Studio(){
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);
   const loop=()=>{state.current.raf=requestAnimationFrame(loop);const s=state.current,dt=Math.min(s.clock.getDelta(),.04)*speedRef.current;if(s.motion)s.motion.update(dt);
    const k=s.keys;let dx=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0),dz=(k.s||k.arrowdown?1:0)-(k.w||k.arrowup?1:0),moving=dx||dz;
-   if(moving){const len=Math.hypot(dx,dz);dx/=len;dz/=len;const factor=k.shift?2:1;actor.position.x+=dx*s.walkSpeed*dt*factor;actor.position.z+=dz*s.walkSpeed*dt*factor;actor.rotation.y=Math.atan2(dx,dz);}
+   if(moving){const len=Math.hypot(dx,dz);dx/=len;dz/=len;const factor=k.shift?2.7:1;actor.position.x+=dx*s.walkSpeed*dt*factor;actor.position.z+=dz*s.walkSpeed*dt*factor;actor.rotation.y=Math.atan2(dx,dz);}
    if(s.motion&&moving&&s.motion.mode==='idle')s.motion.setMode(k.shift?'run':'walk');
    if(s.motion&&!moving&&(s.motion.mode==='walk'||s.motion.mode==='run'))s.motion.setMode('idle');
    controls.update();renderer.render(scene,camera);
