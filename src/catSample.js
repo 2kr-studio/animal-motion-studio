@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import {MarchingCubes} from 'three/examples/jsm/objects/MarchingCubes.js';
 const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
 function bone(parent,name,pos){const b=new THREE.Bone();b.name=name;b.position.set(...pos);parent.add(b);return b;}
-function detail(parent,name,pos,scale,color,rough=.7){const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),mat(color,rough));m.name=name;m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);}
+function detail(parent,name,pos,scale,color,rough=.7){const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),mat(color,rough));m.name=name;m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}\nfunction tubeDetail(parent,name,points,radius,color){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,16,radius,6,false),mat(color,.9));mesh.name=name;mesh.castShadow=true;parent.add(mesh);return mesh;}
 export function createCatSample(){
  const root=new THREE.Group();root.name='ASTRA_CAT_REFERENCE';
  const hips=bone(root,'hips',[0,.78,.28]),spine=bone(hips,'spine',[0,0,-.18]),chest=bone(spine,'chest',[0,.015,-.36]),neck=bone(chest,'neck',[0,.025,-.28]),head=bone(neck,'head',[0,.015,-.18]);
  const tail1=bone(hips,'tail_01',[0,.04,.20]),tail2=bone(tail1,'tail_02',[0,.07,.21]),tail3=bone(tail2,'tail_03',[0,.11,.19]),tail4=bone(tail3,'tail_04',[0,.10,.16]);
- const legs=[];for(const [tag,x,z,front] of [['front_L',-.145,-.34,true],['front_R',.145,-.34,true],['hind_L',-.15,.48,false],['hind_R',.15,.48,false]]){const upper=bone(front?chest:hips,tag+'_upper',[x,front?-.15:-.10,front?-.08:.02]),lower=bone(upper,tag+'_lower',[0,-.235,0]),paw=bone(lower,tag+'_paw',[0,-.205,-.025]);legs.push(upper,lower,paw);}
+ const legs=[];const paws=[];for(const [tag,x,z,front] of [['front_L',-.145,-.34,true],['front_R',.145,-.34,true],['hind_L',-.15,.48,false],['hind_R',.15,.48,false]]){const upper=bone(front?chest:hips,tag+'_upper',[x,front?-.15:-.10,front?-.08:.02]),lower=bone(upper,tag+'_lower',[0,-.235,0]),paw=bone(lower,tag+'_paw',[0,-.205,-.025]);legs.push(upper,lower,paw);paws.push(paw);}
  const bones=[];root.traverse(o=>{if(o.isBone)bones.push(o);});root.updateMatrixWorld(true);
  // Metaball surface fuses torso, neck, head, legs and tail into one continuous organic mesh.
  const material=new THREE.MeshStandardMaterial({color:'#b98552',roughness:.88,vertexColors:false});
@@ -38,6 +38,6 @@ export function createCatSample(){
  detail(head,'ear_left',[-.105,.16,-.015],[.055,.105,.045],'#b98552');detail(head,'ear_right',[.105,.16,-.015],[.055,.105,.045],'#b98552');
  detail(head,'inner_ear_left',[-.108,.17,.018],[.031,.067,.012],'#c77d80');detail(head,'inner_ear_right',[.108,.17,.018],[.031,.067,.012],'#c77d80');
  for(const side of [-1,1]){detail(head,'eye_'+side,[side*.078,.062,-.177],[.026,.025,.016],'#a9b95a',.25);detail(head,'pupil_'+side,[side*.078,.062,-.191],[.007,.019,.008],'#17191b',.2);detail(head,'muzzle_'+side,[side*.044,-.055,-.23],[.048,.034,.035],'#eee1cb');}
- detail(head,'nose',[0,-.025,-.268],[.021,.015,.014],'#b96e70');
+ detail(head,'nose',[0,-.025,-.268],[.021,.015,.014],'#b96e70');\n // Fine whiskers and a subtle split mouth make the reference face readable at close range.\n for(const side of [-1,1]){\n  for(let i=0;i<3;i++){const y=-.045-i*.025; tubeDetail(head,'whisker_'+side+'_'+i,[[side*.055,y,-.235],[side*.16,y+.018,-.245],[side*.27,y+.035-i*.012,-.225]],.003,'#d8cbb7');}\n  tubeDetail(head,'mouth_'+side,[[0,-.045,-.268],[side*.018,-.073,-.263],[side*.042,-.068,-.25]],.0035,'#493a35');\n }\n // Three soft toe pads per paw, parented to the paw bones so they follow the gait.\n paws.forEach((paw,index)=>{for(let toe=-1;toe<=1;toe++)detail(paw,'toe_'+index+'_'+toe,[toe*.027,-.005,-.045],[.022,.018,.032],'#a97852');});
  return {root,bones,mesh:body,metadata:{name:'Reference Cat',rig:'ASTRA Quadruped v1',boneCount:bones.length,meshType:'continuous skinned metaball surface'}};
 }
