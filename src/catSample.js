@@ -8,7 +8,7 @@ export function createCatSample(){
  const root=new THREE.Group();root.name='ASTRA_CAT_REFERENCE';
  const hips=bone(root,'hips',[0,.78,.28]),spine=bone(hips,'spine',[0,0,-.18]),chest=bone(spine,'chest',[0,.015,-.36]),neck=bone(chest,'neck',[0,.025,-.28]),head=bone(neck,'head',[0,.015,-.18]);
  const tail1=bone(hips,'tail_01',[0,.04,.20]),tail2=bone(tail1,'tail_02',[0,.07,.21]),tail3=bone(tail2,'tail_03',[0,.11,.19]),tail4=bone(tail3,'tail_04',[0,.10,.16]);
- const legs=[];const paws=[];for(const [tag,x,z,front] of [['front_L',-.145,-.34,true],['front_R',.145,-.34,true],['hind_L',-.15,.48,false],['hind_R',.15,.48,false]]){const upper=bone(front?chest:hips,tag+'_upper',[x,front?-.15:-.10,front?-.08:.02]),lower=bone(upper,tag+'_lower',[0,-.235,0]),paw=bone(lower,tag+'_paw',[0,-.205,-.025]);legs.push(upper,lower,paw);paws.push(paw);}
+ const legs=[];const paws=[];for(const [tag,x,z,front] of [['front_L',-.145,-.34,true],['front_R',.145,-.34,true],['hind_L',-.15,.48,false],['hind_R',.15,.48,false]]){const shoulder=front?bone(chest,tag+'_shoulder',[x*.75,-.09,-.06]):null;const upper=bone(front?shoulder:hips,tag+'_upper',[front?x*.25:x,front?-.06:-.10,front?-.02:.02]),lower=bone(upper,tag+'_lower',[0,-.235,0]),paw=bone(lower,tag+'_paw',[0,-.205,-.025]);if(shoulder)legs.push(shoulder);legs.push(upper,lower,paw);paws.push(paw);}
  const bones=[];root.traverse(o=>{if(o.isBone)bones.push(o);});root.updateMatrixWorld(true);
  // Metaball surface fuses torso, neck, head, legs and tail into one continuous organic mesh.
  const material=new THREE.MeshStandardMaterial({color:'#b98552',roughness:.88,vertexColors:false});
@@ -49,5 +49,5 @@ export function createCatSample(){
  paws.forEach((paw,index)=>{for(let toe=-1;toe<=1;toe++)detail(paw,'toe_'+index+'_'+toe,[toe*.027,-.005,-.045],[.022,.018,.032],'#a97852');});
  // Lower the rig slightly so the generated paw surface meets the studio floor.
  root.position.y=-.20;
- return {root,bones,mesh:body,metadata:{name:'Reference Cat',rig:'ASTRA Quadruped v1',boneCount:bones.length,meshType:'continuous skinned metaball surface'}};
+ return {root,bones,mesh:body,metadata:{name:'Reference Cat',rig:'ASTRA Quadruped v2',boneCount:bones.length,meshType:'continuous skinned metaball surface'}};
 }
