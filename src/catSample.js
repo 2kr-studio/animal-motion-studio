@@ -18,7 +18,14 @@ export function createCatSample(){
   [-.20,-.45,-.13,.13],[.20,-.45,-.13,.13],[-.20,-.45,.40,.13],[.20,-.45,.40,.13],
   [0,.24,.72,.13],[0,.30,.84,.10],[0,.38,.94,.075]
  ];
- for(const [x,y,z,s] of balls){\n  // MarchingCubes field coordinates are normalized to [0, 1].\n  // Convert the cat's authored local coordinates before adding metaballs.\n  const nx=.5+x*.65, ny=.5+y*.95, nz=.05+((z+.65)/1.7)*.90;\n  mc.addBall(nx,ny,nz,s);\n }
+ for(const [x,y,z,s] of balls){
+  // MarchingCubes uses normalized field coordinates; map authored model-space
+  // positions back through the volume transform so the surface matches the rig.
+  const nx=THREE.MathUtils.clamp(.5+x/.72,.02,.98);
+  const ny=THREE.MathUtils.clamp(.5+y/1.2,.02,.98);
+  const nz=THREE.MathUtils.clamp(.5+z/1.8,.02,.98);
+  mc.addBall(nx,ny,nz,s);
+ }
  mc.update();mc.geometry.computeVertexNormals();
  mc.updateMatrix();const geo=mc.geometry.clone();geo.applyMatrix4(mc.matrix);mc.parent?.remove(mc);
  const p=geo.attributes.position,indices=[],weights=[];
