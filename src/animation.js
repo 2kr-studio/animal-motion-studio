@@ -149,52 +149,99 @@ export class AnimalMotion {
       rotate(bone, X, lift);
     });
 
+    // Two-segment inverse kinematics: solve the shoulder/hip and elbow/knee
+    // angles from a paw target instead of rotating each joint independently.
+    const solveTwoBone = (leg, targetY, targetZ, pawPitch = 0) => {
+      if (!leg.upper || !leg.lower) return;
+      const upperLength = leg.lower.position.length() || .235;
+      const lowerLength = leg.paw ? leg.paw.position.length() || .205 : .205;
+      let y = targetY, z = targetZ;
+      let distance = Math.hypot(y, z);
+      const minReach = Math.abs(upperLength - lowerLength) + .002;
+      const maxReach = upperLength + lowerLength - .002;
+      distance = Math.max(minReach, Math.min(maxReach, distance));
+      const scale = distance / Math.max(.0001, Math.hypot(y, z));
+      y *= scale; z *= scale;
+
+      // Angles are measured around local X from the leg's natural downward axis.
+      const cosKnee = THREE.MathUtils.clamp(
+        (distance * distance - upperLength * upperLength - lowerLength * lowerLength) /
+        (2 * upperLength * lowerLength), -1, 1
+      );
+      const knee = Math.acos(cosKnee);
+      const targetAngle = Math.atan2(-z, -y);
+      const shoulderOffset = Math.atan2(
+        lowerLength * Math.sin(knee),
+        upperLength + lowerLength * Math.cos(knee)
+      );
+      const shoulder = targetAngle - shoulderOffset;
+      const setLocalX = (bone, angle) => {
+        if (!bone) return;
+        bone.quaternion.copy(this.base.get(bone));
+        bone.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(X, angle * blend));
+      };
+      setLocalX(leg.upper, shoulder);
+      setLocalX(leg.lower, -knee);
+      setLocalX(leg.paw, pawPitch - shoulder + knee);
+    };
+
     for (const leg of this.semantic.legs) {
-      // Walk uses a four-beat feline sequence; running switches to a paired gallop.
-      let phase;
+      let phase = t * frequency;
       if (walking) {
         const order = { hind_L: 0, front_L: Math.PI * .5, hind_R: Math.PI, front_R: Math.PI * 1.5 };
-        phase = t * frequency + order[leg.side];
+        phase += order[leg.side];
       } else if (running) {
         const order = { hind_L: 0, hind_R: .22, front_L: Math.PI, front_R: Math.PI + .22 };
-        phase = t * frequency + order[leg.side];
+        phase += order[leg.side];
       } else {
-        phase = t * frequency + (leg.right ? Math.PI : 0) + (leg.kind === 'hind' ? Math.PI : 0);
+        phase += (leg.right ? Math.PI : 0) + (leg.kind === 'hind' ? Math.PI : 0);
       }
 
-      let upper = 0, lower = 0, paw = 0;
+      let targetY = -.405;
+      let targetZ = leg.kind === 'front' ? -.015 : .015;
+      let pawPitch = 0;
+
       if (locomotion) {
-        const stride = Math.sin(phase);
-        const flex = Math.max(0, Math.cos(phase));
-        upper = stride * amplitude * (leg.kind === 'hind' ? 1.05 : .82);
-        lower = flex * (running ? .92 : .48) * (leg.kind === 'hind' ? 1.05 : 1);
-        paw = -lower * .48 + Math.max(0, -stride) * .08;
-      }
-
-      if (mode === 'jump') {
-        upper = leg.kind === 'front' ? -.52 : .66;
-        lower = leg.kind === 'front' ? .58 : -.52;
-        paw = -.16;
+        const stride = running ? .145 : .105;
+        const liftHeight = running ? .105 : .065;
+        // A distinct stance and swing arc keeps the paw close to the ground
+        // for most of the cycle and lifts it only during recovery.
+        const cycle = ((phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const normalized = cycle / (Math.PI * 2);
+        const stance = .62;
+        let footTravel;
+        let lift = 0;
+        if (normalized < stance) {
+          const u = normalized / stance;
+          footTravel = .5 - u;
+        } else {
+          const u = (normalized - stance) / (1 - stance);
+          footTravel = -.5 + u;
+          lift = Math.sin(Math.PI * u) * liftHeight;
+        }
+        targetZ += footTravel * stride * 2;
+        targetY += lift;
+        pawPitch = lift > .005 ? -.10 : 0;
+      } else if (mode === 'jump') {
+        targetY = leg.kind === 'front' ? -.30 : -.34;
+        targetZ = leg.kind === 'front' ? -.10 : .08;
+        pawPitch = -.12;
       } else if (mode === 'sit') {
-        if (leg.kind === 'hind') { upper = .48; lower = -.92; paw = .20; }
-        else { upper = -.12; lower = .20; paw = -.08; }
+        targetY = leg.kind === 'hind' ? -.30 : -.40;
+        targetZ = leg.kind === 'hind' ? .12 : -.02;
+        pawPitch = leg.kind === 'hind' ? .15 : 0;
       } else if (mode === 'rest') {
-        upper = leg.kind === 'hind' ? .18 : -.12;
-        lower = leg.kind === 'hind' ? .26 : .12;
-        paw = -.08;
+        targetY = -.34;
+        targetZ = leg.kind === 'hind' ? .12 : -.04;
       } else if (mode === 'groom' && leg.kind === 'front') {
-        upper = leg.right ? -.30 : .28;
-        lower = -.42;
-        paw = .22;
+        targetY = leg.right ? -.25 : -.29;
+        targetZ = -.12;
+        pawPitch = -.22;
       } else if (mode === 'stretch') {
-        upper = leg.kind === 'front' ? -.42 : .22;
-        lower = leg.kind === 'front' ? .28 : -.16;
-        paw = -.06;
+        targetY = leg.kind === 'front' ? -.40 : -.36;
+        targetZ = leg.kind === 'front' ? -.16 : .10;
       }
-
-      rotate(leg.upper, X, upper);
-      rotate(leg.lower, X, lower);
-      rotate(leg.paw, X, paw);
+      solveTwoBone(leg, targetY, targetZ, pawPitch);
     }
 
     let bob = 0;
