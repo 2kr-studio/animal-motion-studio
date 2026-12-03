@@ -12,6 +12,9 @@ Each front leg has a dedicated wrist joint; each hind leg has a hock joint. Thes
 ## Paw inverse kinematics
 Walk and run poses use a two-segment planar IK approximation for each leg. The solver derives upper- and lower-joint angles from a paw target, clamps the target to the reachable range, and adjusts paw pitch during swing.
 
+## Skin deformation weights
+The reference surface assigns its four GPU skin influences using distance to complete bone segments (parent-to-child), rather than distance to joint origins alone. A softened inverse-distance falloff improves continuity along long torso and limb segments while preserving the four-influence skinning limit.
+
 ## Current limitations
 - Paw locking is a first-pass contact approximation. It is not yet a full 3D ground-plane solver, and contact can still drift during sharp turns or large body rotations.
 - IK is solved in the leg's local Y/Z plane; lateral foot placement is not solved independently.
