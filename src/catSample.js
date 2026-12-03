@@ -10,7 +10,7 @@ export function createCatSample(){
  const legs=[];for(const [tag,x,z,front] of [['front_L',-.145,-.34,true],['front_R',.145,-.34,true],['hind_L',-.15,.48,false],['hind_R',.15,.48,false]]){const upper=bone(front?chest:hips,tag+'_upper',[x,front?-.15:-.10,front?-.08:.02]),lower=bone(upper,tag+'_lower',[0,-.235,0]),paw=bone(lower,tag+'_paw',[0,-.205,-.025]);legs.push(upper,lower,paw);}
  const bones=[];root.traverse(o=>{if(o.isBone)bones.push(o);});root.updateMatrixWorld(true);
  // Metaball surface fuses torso, neck, head, legs and tail into one continuous organic mesh.
- const material=new THREE.MeshStandardMaterial({color:'#b98552',roughness:.88,vertexColors:true});
+ const material=new THREE.MeshStandardMaterial({color:'#b98552',roughness:.88,vertexColors:false});
  const mc=new MarchingCubes(48,material,true,true,100000);mc.isolation=80;mc.scale.set(.72,1.2,2.1);mc.position.set(0,.66,.02);
  const balls=[
   [0,.10,.48,.72],[0,.12,.34,.55],[0,.14,.20,.42],[0,.14,.04,.37],[0,.17,-.13,.32],[0,.17,-.28,.28],[0,.19,-.43,.25],[0,.18,-.55,.20],
@@ -20,7 +20,7 @@ export function createCatSample(){
  ];
  for(const [x,y,z,s] of balls)mc.addBall(x,y,z,s);
  mc.update();mc.geometry.computeVertexNormals();
- const geo=mc.geometry.clone();mc.parent?.remove(mc);
+ mc.updateMatrix();const geo=mc.geometry.clone();geo.applyMatrix4(mc.matrix);mc.parent?.remove(mc);
  const p=geo.attributes.position,indices=[],weights=[];
  const bp=bones.map((b,i)=>({i,p:b.getWorldPosition(new THREE.Vector3())}));
  for(let v=0;v<p.count;v++){const q=new THREE.Vector3().fromBufferAttribute(p,v);const near=bp.map(b=>({i:b.i,d:Math.max(.025,b.p.distanceTo(q))})).sort((a,b)=>a.d-b.d).slice(0,4);const w=near.map(n=>1/(n.d*n.d)),sum=w.reduce((a,b)=>a+b,0);for(let k=0;k<4;k++){indices.push(near[k].i);weights.push(w[k]/sum);}}
