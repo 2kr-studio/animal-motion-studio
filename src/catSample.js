@@ -11,14 +11,14 @@ export function createCatSample(){
  const bones=[];root.traverse(o=>{if(o.isBone)bones.push(o);});root.updateMatrixWorld(true);
  // Metaball surface fuses torso, neck, head, legs and tail into one continuous organic mesh.
  const material=new THREE.MeshStandardMaterial({color:'#b98552',roughness:.88,vertexColors:false});
- const mc=new MarchingCubes(48,material,true,true,100000);mc.isolation=80;mc.scale.set(.72,1.2,2.1);mc.position.set(0,.66,.02);
+ const mc=new MarchingCubes(48,material,true,true,100000);mc.isolation=80;mc.scale.set(.72,1.2,1.8);mc.position.set(0,.66,0);
  const balls=[
   [0,.10,.48,.72],[0,.12,.34,.55],[0,.14,.20,.42],[0,.14,.04,.37],[0,.17,-.13,.32],[0,.17,-.28,.28],[0,.19,-.43,.25],[0,.18,-.55,.20],
   [-.20,-.20,-.12,.17],[.20,-.20,-.12,.17],[-.20,-.20,.40,.18],[.20,-.20,.40,.18],
   [-.20,-.45,-.13,.13],[.20,-.45,-.13,.13],[-.20,-.45,.40,.13],[.20,-.45,.40,.13],
   [0,.24,.72,.13],[0,.30,.84,.10],[0,.38,.94,.075]
  ];
- for(const [x,y,z,s] of balls)mc.addBall(x,y,z,s);
+ for(const [x,y,z,s] of balls){\n  // MarchingCubes field coordinates are normalized to [0, 1].\n  // Convert the cat's authored local coordinates before adding metaballs.\n  const nx=.5+x*.65, ny=.5+y*.95, nz=.05+((z+.65)/1.7)*.90;\n  mc.addBall(nx,ny,nz,s);\n }
  mc.update();mc.geometry.computeVertexNormals();
  mc.updateMatrix();const geo=mc.geometry.clone();geo.applyMatrix4(mc.matrix);mc.parent?.remove(mc);
  const p=geo.attributes.position,indices=[],weights=[];
