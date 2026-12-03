@@ -26,11 +26,12 @@ export class AnimalMotion {
   }
 
   classify() {
-    const result = { body: [], spine: [], head: [], tail: [], legs: [] };
+    const result = { body: [], spine: [], shoulders: [], head: [], tail: [], legs: [] };
     for (const bone of this.bones) {
       const name = bone.name || '';
       if (/hips|pelvis/i.test(name)) result.body.push(bone);
       if (/spine|chest|back|torso|rib/i.test(name)) result.spine.push(bone);
+      if (/shoulder/i.test(name)) result.shoulders.push(bone);
       if (/head|neck|skull|jaw/i.test(name)) result.head.push(bone);
       if (/tail|cauda/i.test(name)) result.tail.push(bone);
     }
@@ -129,6 +130,23 @@ export class AnimalMotion {
       if (mode === 'sit') pitch = -.08;
       if (mode === 'stretch') pitch = -.22 * Math.sin(Math.PI * clamp01(t / 1.35));
       if (mode === 'roll') pitch = Math.sin(t * 2.4) * .10;
+      rotate(bone, X, pitch);
+      rotate(bone, Z, lateral);
+    });
+
+    this.semantic.shoulders.forEach((bone, i) => {
+      const sidePhase = i % 2 ? Math.PI : 0;
+      let pitch = 0;
+      let lateral = 0;
+      if (walking) {
+        pitch = Math.sin(t * frequency + sidePhase) * .075;
+        lateral = Math.sin(t * frequency + sidePhase) * .025;
+      }
+      if (running) {
+        pitch = Math.sin(t * frequency + sidePhase) * .14;
+        lateral = Math.sin(t * frequency + sidePhase) * .045;
+      }
+      if (mode === 'stretch') pitch = -.12 * Math.sin(Math.PI * clamp01(t / 1.35));
       rotate(bone, X, pitch);
       rotate(bone, Z, lateral);
     });
